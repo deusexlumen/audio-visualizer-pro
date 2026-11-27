@@ -8,6 +8,7 @@ Nutzt ein konfigurierbares Gemini-Modell (Standard: Flash-Lite) für:
 
 import os
 import json
+import re
 import time
 import subprocess
 import tempfile
@@ -404,14 +405,24 @@ class GeminiIntegration:
             getattr(m, "name", "").replace("models/", "")
             for m in models if supports_generate(m)
         ]
-        names = [n for n in names if n]
+        # Den gerade gescheiterten Kandidaten und Spezialvarianten (Sprachausgabe,
+        # Bildausgabe, Previews) ausschliessen: sie liefern kein Text-JSON.
+        failed = self._configured_model
+        names = [
+            n for n in names
+            if n and n != failed
+            and not any(tag in n for tag in ("-tts", "-image", "preview"))
+        ]
+
+        def version_key(name: str):
+            return tuple(int(x) for x in re.findall(r"\d+", name))
 
         for pref in self._settings.model_preference:
             matches = [n for n in names if pref in n]
             if matches:
-                # 'latest'-Alias bevorzugen, sonst laengsten (meist neuesten) Namen
+                # 'latest'-Alias bevorzugen, sonst hoechste Versionsnummer
                 latest = [n for n in matches if "latest" in n]
-                return latest[0] if latest else sorted(matches)[-1]
+                return latest[0] if latest else max(matches, key=version_key)
         return names[0] if names else None
 
     # -------------------------------------------------------------------------
