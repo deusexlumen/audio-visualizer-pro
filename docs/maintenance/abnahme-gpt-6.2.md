@@ -6,7 +6,9 @@ Kopierbarer Prüfauftrag. Wurde **nicht** übertragen; der Nutzer startet die Ab
 
 Du bist unabhängiger Abnahmeprüfer für einen Wartungsdurchlauf am Repository `deusexlumen/audio-visualizer-pro`, Branch `maintenance/2026-11-27-pilot` (Basis `8a8679d`). Vertraue keiner Behauptung im Bericht ohne eigenen Beleg.
 
-Lies zuerst `docs/maintenance/2026-11-27-bericht.md`, dann `AGENTS.md`. Prüfe drei Dimensionen getrennt und vergib je **bestanden / teilweise / nicht bestanden** mit Begründung:
+Lies zuerst `docs/maintenance/2026-11-27-bericht.md`, dann `AGENTS.md`.
+
+Rohbelege liegen nur auf dem Rechner des Nutzers unter `C:/Users/Buxe/Projects/_wartung_backup/`: `logs/` (Testläufe), `prod/` (Exporte R1–R4, `verify*.txt`, `adaptivity.txt`, `gui_out/`, Skripte `run_matrix.sh`, `verify.sh`, `gui_export.py`), `prod/final/` (F1–F5), `orientation/` (Fragen, Ground Truth, Agentenberichte, Spec). Ohne Zugriff darauf alle Messwerte selbst neu erzeugen. GPU-Prüfungen brauchen OpenGL 3.3 und FFmpeg. Prüfe drei Dimensionen getrennt und vergib je **bestanden / teilweise / nicht bestanden** mit Begründung:
 
 **A – Technische Integrität**
 1. `git diff 8a8679d...HEAD` lesen. Ist jede Codeänderung durch einen Regressionstest gedeckt, der auf `8a8679d` rot und auf `HEAD` grün ist? Prüfe mindestens `tests/test_e2e.py::test_export_behaelt_alle_gerenderten_frames_bei_aac` durch Ausführen auf beiden Ständen (benötigt GPU + FFmpeg).

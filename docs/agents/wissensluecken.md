@@ -16,12 +16,11 @@ Stand 2026-11-27 (Wartungsdurchlauf). Belege, Befehle und Logs: [`docs/maintenan
 - **Bitidentität nur lokal belegt.** Belegt ist sie auf AMD Radeon RX Vega 10 (Treiber 30.0.13023.4001) mit FFmpeg 8.0.1, librosa 0.11.0, numpy 2.4.4 und Python 3.11.9. Über Maschinen, GPUs oder Treiber hinweg ist sie nicht geprüft.
 - **Analyse-Cache ignoriert Bibliotheksversionen.** Der Schlüssel enthält keine librosa- oder numpy-Version. Nach einem Update können alte Einträge abweichende Werte liefern. Schlägt das Lesen der Datei fehl, fließt vom Inhalt nur die Dateigröße ein. Das mittlere MB wird erst ab 4 MB Dateigröße gehasht.
 - **Adaptivität nur grob gemessen.** Die Korrelation zwischen Bildhelligkeit und RMS beträgt bei Musik mit `lumina_core` 0,23. Bei Podcast mit `voice_flow` liegt sie bei 0,09: dieser Visualizer reagiert über die Form, nicht über die Helligkeit. Ein aussagekräftiges Maß für „musikalisch sinnvoll“ fehlt.
-- **GUI-Render nicht Ende-zu-Ende geprüft.** Geprüft sind der CLI-Export, der Start der GUI und der Projekt-Roundtrip. Ein aus der GUI ausgelöster Export ist es nicht.
 
 ## Installation und Tests
 
 - **`requirements.lock` ist ein breiter `pip freeze`.** Er enthält ungenutzte Pakete wie dearpygui, easyocr, fastapi und Flask. Die Installation ist reproduzierbar, aber nicht minimal.
-- **Konsolen-Skripte vermutlich defekt.** `pyproject.toml` deklariert `avp = "main:cli"`, paketiert aber nur `src*`. `main.py` und `config/` fehlen im Paket. Das ist aus der Konfiguration abgeleitet und nicht durch eine Installation geprüft.
+- **Konsolen-Skripte vermutlich defekt.** `pyproject.toml` deklariert `avp = "main:cli"`, paketiert aber nur `src*`. `main.py` und `config/` fehlen im Paket. Das ist aus der Konfiguration abgeleitet. Eine Installation scheiterte bis `eb36bd4` schon an den Metadaten; danach fehlte offline das Paket `wheel`, die Skripte selbst sind daher ungeprüft.
 - **Tests schreiben in echte GUI-Einstellungen.** `MainWindow` nutzt `QSettings("AudioVisualizerPro", …)`. GUI-Tests verändern so z. B. die zuletzt geöffneten Projekte in der Windows-Registry des Nutzers.
 
 ## Begriffe
