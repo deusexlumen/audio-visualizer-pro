@@ -7,7 +7,7 @@
 [![Version](https://img.shields.io/badge/version-v3.2.0-blue)](https://github.com/deusexlumen/audio-visualizer-pro/releases/latest)
 [![Download](https://img.shields.io/badge/⬇%20Download-Windows--Installer-success)](https://github.com/deusexlumen/audio-visualizer-pro/releases/latest)
 [![Python](https://img.shields.io/badge/Python-3.10+-green.svg)](https://www.python.org/)
-[![Tests](https://img.shields.io/badge/tests-282%20passed-brightgreen)](#-tests)
+[![Tests](https://github.com/deusexlumen/audio-visualizer-pro/actions/workflows/ci.yml/badge.svg)](https://github.com/deusexlumen/audio-visualizer-pro/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 Audio Visualizer Pro analysiert deine Audiodatei mit **librosa**, rendert sie über
@@ -95,7 +95,7 @@ python main.py analyze song.mp3 --fps 30
 python main.py list-visuals
 
 # 5-Sekunden-Vorschau in 480p rendern
-python main.py render song.mp3 --visual lumina_core --preview
+python main.py render song.mp3 --visual lumina_core --preview --resolution 854x480
 
 # Vollständiges Video rendern
 python main.py render song.mp3 --visual spectrum_bars -o output.mp4 \
@@ -223,7 +223,7 @@ Nutzerdaten (Cache, Logs, eigene Studio-Rezepte) liegen unter
 ## 🧪 Tests
 
 ```bash
-pytest tests/ -v                      # gesamte Suite (282 Tests)
+pytest tests/ -v                      # gesamte Suite
 pytest tests/test_gpu_renderer.py -v  # einzelne Suite
 ```
 
