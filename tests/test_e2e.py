@@ -265,8 +265,10 @@ def test_export_behaelt_alle_gerenderten_frames_bei_aac(tmp_path, require_gpu):
     wav = tmp_path / "ton.wav"
     create_test_wav(str(wav), duration=3.0)
     aac = tmp_path / "ton.m4a"
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "aac", str(aac)],
-                   check=True)
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "aac", str(aac)],
+        check=True,
+    )
     out = tmp_path / "out.mp4"
     result = CliRunner().invoke(cli, [
         "render", str(aac), "--visual", "spectrum_bars", "-o", str(out),
@@ -279,7 +281,7 @@ def test_export_behaelt_alle_gerenderten_frames_bei_aac(tmp_path, require_gpu):
 @pytest.mark.timeout(180)
 @pytest.mark.gpu
 def test_preview_schneidet_audio_auf_videolaenge(tmp_path, require_gpu):
-    """Die Vorschau (1 s Video aus 3 s Audio) endet mit dem Video, nicht mit dem Audio."""
+    """Die Vorschau (1 s Video aus 3 s Audio) endet mit dem Video, nicht mit dem Ton."""
     wav = tmp_path / "ton.wav"
     create_test_wav(str(wav), duration=3.0)
     out = tmp_path / "preview.mp4"
@@ -290,7 +292,43 @@ def test_preview_schneidet_audio_auf_videolaenge(tmp_path, require_gpu):
     ])
     assert result.exit_code == 0, result.output
     dur = float(subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "csv=p=0", str(out)],
         capture_output=True, text=True, check=True).stdout)
     assert _video_frames(str(out)) == 30
     assert dur == pytest.approx(1.0, abs=0.05)
+
+
+@pytest.mark.timeout(180)
+@pytest.mark.gpu
+def test_abgebrochener_export_hat_keinen_ton_ueber_das_videoende(tmp_path, require_gpu):
+    """Regression aus dem Review: Nach Abbruch darf der Mux die Ausgabe nicht
+    auf die geplante Laenge (-t) strecken; der Ton endet mit dem Video."""
+    import threading
+    from src.gpu_renderer import GPUBatchRenderer
+
+    wav = tmp_path / "ton.wav"
+    create_test_wav(str(wav), duration=3.0)
+    out = tmp_path / "abbruch.mp4"
+    cancel = threading.Event()
+
+    def progress(frame, total):
+        if frame >= 15:
+            cancel.set()
+
+    renderer = GPUBatchRenderer(width=320, height=180, fps=30)
+    try:
+        renderer.render(audio_path=str(wav), visualizer_type="spectrum_bars",
+                        output_path=str(out), progress_callback=progress,
+                        cancel_event=cancel)
+    finally:
+        renderer.release()
+
+    def stream_duration(kind):
+        return float(subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", kind,
+             "-show_entries", "stream=duration", "-of", "csv=p=0", str(out)],
+            capture_output=True, text=True, check=True).stdout)
+
+    assert _video_frames(str(out)) < 90
+    assert stream_duration("a") <= stream_duration("v") + 0.1

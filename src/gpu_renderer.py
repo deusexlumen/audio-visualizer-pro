@@ -757,8 +757,11 @@ class GPUBatchRenderer:
                     )
 
             # Audio mit dem Video muxen
+            # Nach Abbruch ist die geschriebene Framezahl unbekannt: dann
+            # bestimmt -shortest die Laenge, sonst exakt die geplanten Frames.
+            cancelled = cancel_event is not None and cancel_event.is_set()
             self._mux_audio(temp_video.name, audio_path, output_path,
-                            duration=frame_count / self.fps)
+                            duration=None if cancelled else frame_count / self.fps)
             logger.info(f"[GPU] Fertig: {output_path}")
 
         finally:
