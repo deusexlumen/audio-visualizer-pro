@@ -872,9 +872,13 @@ def batch(batch_file):
     click.echo("\n[Batch] Alle Jobs abgeschlossen!")
 
 
-if __name__ == '__main__':
-    # Windows-Pipes/Konsolen sind oft cp1252: Ausgaben wie ⭐ oder → wuerden
-    # sonst mit UnicodeEncodeError abbrechen (gleiches Muster wie tools/*.py).
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
-    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+def cli_entry():
+    """Gemeinsamer Einstieg fuer Skript und installierte Konsolenbefehle."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     cli()
+
+
+if __name__ == '__main__':
+    cli_entry()
