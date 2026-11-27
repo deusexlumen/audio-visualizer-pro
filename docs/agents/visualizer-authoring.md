@@ -23,7 +23,7 @@ Gilt für Arbeit in `src/gpu_visualizers/` und an der Audioanalyse. Einstieg: [`
 
 ```python
 import moderngl
-from .base import BaseGPUVisualizer
+from .base import BaseGPUVisualizer, create_fullscreen_quad
 
 class MeinVisualizer(BaseGPUVisualizer):
     """Dokumentation hier."""
@@ -35,7 +35,7 @@ class MeinVisualizer(BaseGPUVisualizer):
 
     def _setup(self):
         self.prog = self.ctx.program(vertex_shader=..., fragment_shader=...)
-        self._setup_quad()
+        self.vao, self.vbo = create_fullscreen_quad(self.ctx, self.prog)
 
     def render(self, features: dict, time: float):
         f = self._features_at_time(features, time)
@@ -62,10 +62,12 @@ Pro Frame von `_features_at_time` / `_get_feature_at_frame` geliefert:
 | `voice_clarity` | 0–1 | Sprachpräsenz |
 | `voice_band` | 0–1 | Energie im Sprachband |
 | `beat_intensity` | 0–1 | abklingende Beat-Hüllkurve |
+| `zero_crossing_rate` | 0–1 | Geräusch- vs. Tonanteil |
+| `mfcc0` | float | erster MFCC-Koeffizient (grobe Klangfarbe) |
 | `tempo` | BPM | global, pro Frame wiederholt |
 | `mode` | str | `music` / `speech` / `hybrid` |
 
-Nur im vollständigen `features`-Dict (nicht pro Frame): `zero_crossing_rate`, `beat_frames`, `mfcc`, `tempogram`, `fps`, `frame_count`, `duration`. Quelle der Wahrheit: `build_features_dict` in `src/render_common.py`.
+Nur im vollständigen `features`-Dict (nicht pro Frame): `beat_frames`, `mfcc` (komplett), `tempogram`, `fps`, `frame_count`, `duration`. Quelle der Wahrheit: `build_features_dict` in `src/render_common.py`.
 
 ## Audioanalyse erweitern
 

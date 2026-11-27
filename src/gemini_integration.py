@@ -414,7 +414,7 @@ class GeminiIntegration:
             and not any(tag in n for tag in ("-tts", "-image", "preview"))
         ]
 
-        def version_key(name: str):
+        def version_key(name: str) -> tuple:
             return tuple(int(x) for x in re.findall(r"\d+", name))
 
         for pref in self._settings.model_preference:

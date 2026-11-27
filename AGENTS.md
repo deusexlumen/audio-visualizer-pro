@@ -41,9 +41,10 @@ Tonspur → `AudioAnalyzer.analyze(pfad, fps)` → `AudioFeatures` (gecacht) →
 - **Analyse**: deterministisch (Kaltlauf = Kaltlauf = Cache, geprüft 2026-11-27). Signatur von `analyze()` nicht ändern; bei geänderter Extraktion `CACHE_VERSION` erhöhen.
 - **CLI-Vorrang mit `--config`**: visual, Auflösung und fps kommen immer aus der Config. `-o`, `--intro` und `--intro-fade` gewinnen, außer sie stehen auf ihrem Default. `-p key=value` überschreibt Config-Params. Quelle: `_resolve_config` in `main.py`.
 - **Vorschau** (`--preview`): kürzt nur die Dauer (Standard 5 s), nicht die Auflösung.
-- **Export**: Länge = gerenderte Frames / fps. Der Ton wird nach AAC 320 kbit/s neu kodiert. Qualität `high`/`lossless` erzeugt H.264 mit `yuv444p`, das viele Player und Browser nicht abspielen. `low`/`medium` erzeugen `yuv420p`.
+- **Export**: Länge = gerenderte Frames / fps. Der Ton wird nach AAC 320 kbit/s neu kodiert. Qualität `high`/`lossless` erzeugt bewusst H.264 mit `yuv444p` (Schärfe, Entscheidung 2026-04-25), das viele Player und Browser nicht abspielen. `low`/`medium` erzeugen `yuv420p`.
 - **Wiederholbarkeit**: Gleiche Tonspur, gleiche Optionen, gleiche Maschine/Treiber/FFmpeg ergeben ein bitidentisches MP4 (geprüft 2026-11-27).
 - **Presets**: jede `config/*.json` muss `load_and_validate_config` bestehen.
+- **Namen**: Visualizer-ID = Modulname in `src/gpu_visualizers/` bzw. Dateiname des Rezepts in `config/recipes/`, jeweils snake_case; Parameter-Keys snake_case. Testnamen beschreiben das Verhalten auf Deutsch (`test_export_behaelt_alle_…`).
 
 ## Verifikation
 
