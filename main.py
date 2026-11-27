@@ -88,8 +88,10 @@ def _resolve_config(
     """
     Löst Config-Datei und CLI-Parameter in einen einheitlichen Konfigurations-Dict auf.
     
-    CLI-Optionen haben Vorrang vor Config-Werten, außer wenn sie explizit den Default
-    beibehalten (z.B. output='output.mp4' oder intro_fade=1.0).
+    Vorrang bei gesetzter Config: visual, Aufloesung, fps und Hintergrund-Regler
+    kommen immer aus der Config (CLI-Werte dafuer werden ignoriert). -o, --intro
+    und --intro-fade gewinnen, ausser sie stehen auf ihrem Default
+    ('output.mp4', None, 1.0). -p-Parameter ueberschreiben Config-Params je Key.
     """
     # CLI-Parameter parsen (key=value)
     cli_params = {}
