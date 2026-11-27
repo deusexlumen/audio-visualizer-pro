@@ -177,7 +177,12 @@ class TestEndToEnd:
     
     @pytest.mark.gpu
     def test_render_invalid_visualizer_fallback(self, runner, test_audio, require_gpu):
-        """Ungueltiger Visualizer sollte sinnvoll behandelt werden."""
+        """Ungueltiger Visualizer sollte sinnvoll behandelt werden.
+
+        Reihenfolge wichtig: Die GPU-Tests auf Modulebene danach sind der
+        einzige Regressionsschutz fuer die Kontextfreigabe im CLI-Render
+        (bc2d1f9) – ohne Freigabe scheitern sie mit 'cannot create program'.
+        """
         with tempfile.NamedTemporaryFile(suffix='.mp4', delete=False) as f:
             output_path = f.name
         
