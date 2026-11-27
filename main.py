@@ -356,6 +356,7 @@ def render(audio_file, visual, output, config, resolution, fps, preview, preview
     if preview:
         click.echo(f"[GPU] Preview-Modus: {preview_duration}s")
     
+    renderer = None
     try:
         renderer = GPUBatchRenderer(width=width, height=height, fps=fps)
         renderer.render(
@@ -381,6 +382,12 @@ def render(audio_file, visual, output, config, resolution, fps, preview, preview
         raise
     except Exception as e:
         raise _freundlicher_fehler(e, "Rendering")
+    finally:
+        # GL-Kontext sofort freigeben (wie batch/render-multi). Sonst gibt ihn
+        # erst die Garbage Collection frei, ggf. mitten in einem spaeteren
+        # Render im selben Prozess -> "cannot create program"/Access Violation.
+        if renderer is not None:
+            renderer.release()
 
     click.echo(f"[GPU] Fertig! Output: {output}")
 
