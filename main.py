@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Optional, Any
 
@@ -862,4 +863,8 @@ def batch(batch_file):
 
 
 if __name__ == '__main__':
+    # Windows-Pipes/Konsolen sind oft cp1252: Ausgaben wie ⭐ oder → wuerden
+    # sonst mit UnicodeEncodeError abbrechen (gleiches Muster wie tools/*.py).
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
     cli()

@@ -60,3 +60,20 @@ def test_batch_fehlende_datei_bricht_ab(tmp_path):
     runner = CliRunner()
     result = runner.invoke(cli, ["batch", str(tmp_path / "fehlt.json")])
     assert result.exit_code != 0
+
+
+def test_cli_ausgabe_ueberlebt_nicht_utf8_konsole():
+    """Regression: list-visuals (⭐) und render --help (→) stuerzten mit
+    UnicodeEncodeError ab, wenn stdout nicht UTF-8 ist (Windows-Pipe/cp1252)."""
+    import os
+    import subprocess
+    import sys
+
+    repo = Path(__file__).resolve().parent.parent
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    for args in (["list-visuals"], ["render", "--help"]):
+        proc = subprocess.run(
+            [sys.executable, str(repo / "main.py"), *args],
+            cwd=repo, env=env, capture_output=True, timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")[-500:]
