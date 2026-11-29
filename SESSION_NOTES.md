@@ -409,3 +409,12 @@ Spec: `docs/superpowers/specs/2026-11-02-podcast-folgen-look-design.md`, Plan: `
 - Actions auf `checkout@v7` / `setup-python@v7` (Node 24).
 - `pytest-qt` in dev-Extras ergaenzt.
 - Offen: pipx-Versionskonflikte auf dem Windows-Runner (Runner-Umgebung, kein Repo-Problem).
+
+## 2026-11-27 – Wartungsdurchlauf (Pilot Wartungsstandard)
+
+Branch `maintenance/2026-11-27-pilot` (Worktree `Projects/avp-wartung`, Basis `8a8679d`), nicht gepusht. Bericht: `docs/maintenance/2026-11-27-bericht.md`.
+
+- Fixes: CLI-Absturz bei cp1252-Ausgabe; Gemini-Fallback wählte gescheiterten Alias/TTS-Modell; Export verlor 1–2 Endframes (`-shortest` → `-t`); Abbruchpfad muxt wieder mit `-shortest`; Alias-Preise konservativ.
+- Doku: `AGENTS.md` kompakt, `CLAUDE.md` nur Verweis, neu `GLOSSARY.md`, `docs/agents/`, Drift-Test `tests/test_agent_docs.py`.
+- Belegt: Wiederholungsexport bitidentisch; Analyse deterministisch; GUI-Projekt-Roundtrip verlustfrei.
+- Offen: `docs/agents/wissensluecken.md`. Nutzer-WIP im Haupt-Checkout (Regie/Direction) unangetastet; dessen GUI-Tests crashen (access violation). Merge-Konflikt erwartet in `CLAUDE.md`, `README.md`, `main.py`.

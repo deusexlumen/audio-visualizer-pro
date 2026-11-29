@@ -316,6 +316,31 @@ class TestGeminiIntegration:
             # Praeferenz 'flash-lite' vor 'flash'
             assert "flash-lite" in resolved
 
+    def test_model_fallback_mit_realer_modellliste(self):
+        """Regression: Mit der echten models.list() vom 2026-11-27 waehlte der
+        Fallback den gerade gescheiterten Alias erneut bzw. per Namenssortierung
+        ein TTS-Modell. Erwartet wird das neueste Text-Modell der Familie."""
+        real_names = [
+            "gemini-flash-lite-latest", "gemini-2.5-flash-lite",
+            "gemini-3.1-flash-lite-preview", "gemini-3.1-flash-lite",
+            "gemini-3.1-flash-lite-image", "gemini-3.5-flash-lite",
+            "gemini-3.8-flash-lite-tts", "gemini-2.5-flash",
+        ]
+        with patch('src.gemini_integration.genai') as mock_genai:
+            from src.gemini_integration import GeminiIntegration
+            mock_client = Mock()
+            mock_client.models.get.side_effect = Exception("404 not found")
+            models = []
+            for n in real_names:
+                m = Mock(); m.name = f"models/{n}"
+                m.supported_actions = ["generateContent", "countTokens"]
+                models.append(m)
+            mock_client.models.list.return_value = models
+            mock_genai.Client.return_value = mock_client
+
+            gemini = GeminiIntegration(api_key="test-key")
+            assert gemini._ensure_model() == "gemini-3.5-flash-lite"
+
     def test_validate_optimized_result_clamps_and_filters(self):
         """Das Ergebnis soll validiert, gecuttet und auf gueltige Werte reduziert werden."""
         with patch('src.gemini_integration.genai'):

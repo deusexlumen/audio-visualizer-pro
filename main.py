@@ -14,6 +14,7 @@ import json
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 from typing import Optional, Any
 
@@ -87,8 +88,11 @@ def _resolve_config(
     """
     Löst Config-Datei und CLI-Parameter in einen einheitlichen Konfigurations-Dict auf.
     
-    CLI-Optionen haben Vorrang vor Config-Werten, außer wenn sie explizit den Default
-    beibehalten (z.B. output='output.mp4' oder intro_fade=1.0).
+    Vorrang bei gesetzter Config: visual, Aufloesung, fps sowie Blur, Vignette
+    und Deckkraft kommen immer aus der Config; Hintergrundbild und -farbe nur,
+    wenn die Config sie setzt. -o, --intro
+    und --intro-fade gewinnen, ausser sie stehen auf ihrem Default
+    ('output.mp4', None, 1.0). -p-Parameter ueberschreiben Config-Params je Key.
     """
     # CLI-Parameter parsen (key=value)
     cli_params = {}
@@ -352,6 +356,7 @@ def render(audio_file, visual, output, config, resolution, fps, preview, preview
     if preview:
         click.echo(f"[GPU] Preview-Modus: {preview_duration}s")
     
+    renderer = None
     try:
         renderer = GPUBatchRenderer(width=width, height=height, fps=fps)
         renderer.render(
@@ -377,6 +382,12 @@ def render(audio_file, visual, output, config, resolution, fps, preview, preview
         raise
     except Exception as e:
         raise _freundlicher_fehler(e, "Rendering")
+    finally:
+        # GL-Kontext sofort freigeben (wie batch/render-multi). Sonst gibt ihn
+        # erst die Garbage Collection frei, ggf. mitten in einem spaeteren
+        # Render im selben Prozess -> "cannot create program"/Access Violation.
+        if renderer is not None:
+            renderer.release()
 
     click.echo(f"[GPU] Fertig! Output: {output}")
 
@@ -861,5 +872,13 @@ def batch(batch_file):
     click.echo("\n[Batch] Alle Jobs abgeschlossen!")
 
 
-if __name__ == '__main__':
+def cli_entry():
+    """Gemeinsamer Einstieg fuer Skript und installierte Konsolenbefehle."""
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
     cli()
+
+
+if __name__ == '__main__':
+    cli_entry()

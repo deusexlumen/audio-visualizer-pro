@@ -177,7 +177,12 @@ class TestEndToEnd:
     
     @pytest.mark.gpu
     def test_render_invalid_visualizer_fallback(self, runner, test_audio, require_gpu):
-        """Ungueltiger Visualizer sollte sinnvoll behandelt werden."""
+        """Ungueltiger Visualizer sollte sinnvoll behandelt werden.
+
+        Reihenfolge wichtig: Die GPU-Tests auf Modulebene danach sind der
+        einzige Regressionsschutz fuer die Kontextfreigabe im CLI-Render
+        (bc2d1f9) – ohne Freigabe scheitern sie mit 'cannot create program'.
+        """
         with tempfile.NamedTemporaryFile(suffix='.mp4', delete=False) as f:
             output_path = f.name
         
@@ -240,3 +245,95 @@ class TestEndToEnd:
             from src.intro_renderer import get_media_info
             info = get_media_info(final_path)
             assert info["duration"] >= 1.5
+
+
+def _video_frames(path: str) -> int:
+    out = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v", "-count_frames",
+         "-show_entries", "stream=nb_read_frames", "-of", "csv=p=0", path],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    return int(out)
+
+
+def _rendered_frames(audio_path: str, fps: int = 30) -> int:
+    """Framezahl, die der Renderer fuer die Audiodatei erzeugt (aus der Analyse)."""
+    from src.analyzer import AudioAnalyzer
+    return AudioAnalyzer().analyze(audio_path, fps=fps).frame_count
+
+
+@pytest.mark.timeout(180)
+@pytest.mark.gpu
+def test_export_behaelt_alle_gerenderten_frames_bei_aac(tmp_path, require_gpu):
+    """Regression: Beim Muxen mit AAC-Quelle schnitt -shortest die letzten
+    Frames ab (3 s AAC: 91 gerendert, 89 im Video)."""
+    wav = tmp_path / "ton.wav"
+    create_test_wav(str(wav), duration=3.0)
+    aac = tmp_path / "ton.m4a"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-y", "-i", str(wav), "-c:a", "aac", str(aac)],
+        check=True,
+    )
+    out = tmp_path / "out.mp4"
+    result = CliRunner().invoke(cli, [
+        "render", str(aac), "--visual", "spectrum_bars", "-o", str(out),
+        "--resolution", "320x180", "--fps", "30",
+    ])
+    assert result.exit_code == 0, result.output
+    assert _video_frames(str(out)) == _rendered_frames(str(aac))
+
+
+@pytest.mark.timeout(180)
+@pytest.mark.gpu
+def test_preview_schneidet_audio_auf_videolaenge(tmp_path, require_gpu):
+    """Die Vorschau (1 s Video aus 3 s Audio) endet mit dem Video, nicht mit dem Ton."""
+    wav = tmp_path / "ton.wav"
+    create_test_wav(str(wav), duration=3.0)
+    out = tmp_path / "preview.mp4"
+    result = CliRunner().invoke(cli, [
+        "render", str(wav), "--visual", "spectrum_bars", "-o", str(out),
+        "--preview", "--preview-duration", "1.0",
+        "--resolution", "320x180", "--fps", "30",
+    ])
+    assert result.exit_code == 0, result.output
+    dur = float(subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "csv=p=0", str(out)],
+        capture_output=True, text=True, check=True).stdout)
+    assert _video_frames(str(out)) == 30
+    assert dur == pytest.approx(1.0, abs=0.05)
+
+
+@pytest.mark.timeout(180)
+@pytest.mark.gpu
+def test_abgebrochener_export_hat_keinen_ton_ueber_das_videoende(tmp_path, require_gpu):
+    """Regression aus dem Review: Nach Abbruch darf der Mux die Ausgabe nicht
+    auf die geplante Laenge (-t) strecken; der Ton endet mit dem Video."""
+    import threading
+    from src.gpu_renderer import GPUBatchRenderer
+
+    wav = tmp_path / "ton.wav"
+    create_test_wav(str(wav), duration=3.0)
+    out = tmp_path / "abbruch.mp4"
+    cancel = threading.Event()
+
+    def progress(frame, total):
+        if frame >= 15:
+            cancel.set()
+
+    renderer = GPUBatchRenderer(width=320, height=180, fps=30)
+    try:
+        renderer.render(audio_path=str(wav), visualizer_type="spectrum_bars",
+                        output_path=str(out), progress_callback=progress,
+                        cancel_event=cancel)
+    finally:
+        renderer.release()
+
+    def stream_duration(kind):
+        return float(subprocess.run(
+            ["ffprobe", "-v", "error", "-select_streams", kind,
+             "-show_entries", "stream=duration", "-of", "csv=p=0", str(out)],
+            capture_output=True, text=True, check=True).stdout)
+
+    assert _video_frames(str(out)) < 90
+    assert stream_duration("a") <= stream_duration("v") + 0.1

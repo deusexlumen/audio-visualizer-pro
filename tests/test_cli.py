@@ -60,3 +60,48 @@ def test_batch_fehlende_datei_bricht_ab(tmp_path):
     runner = CliRunner()
     result = runner.invoke(cli, ["batch", str(tmp_path / "fehlt.json")])
     assert result.exit_code != 0
+
+
+def test_cli_ausgabe_ueberlebt_nicht_utf8_konsole():
+    """Regression: list-visuals (⭐) und render --help (→) stuerzten mit
+    UnicodeEncodeError ab, wenn stdout nicht UTF-8 ist (Windows-Pipe/cp1252)."""
+    import os
+    import subprocess
+    import sys
+
+    repo = Path(__file__).resolve().parent.parent
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    for args in (["list-visuals"], ["render", "--help"]):
+        proc = subprocess.run(
+            [sys.executable, str(repo / "main.py"), *args],
+            cwd=repo, env=env, capture_output=True, timeout=120,
+        )
+        assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")[-500:]
+
+
+def test_render_gibt_renderer_auch_bei_fehler_frei(tmp_path):
+    """Regression ohne GPU: Ressourcenfreigabe auf Erfolg und Fehler."""
+    audio = tmp_path / "test.wav"
+    audio.touch()
+    for error in (None, RuntimeError("Shader-Fehler")):
+        with patch("main._check_ffmpeg"), patch("main.GPUBatchRenderer") as factory:
+            renderer = factory.return_value
+            renderer.render.side_effect = error
+            result = CliRunner().invoke(cli, ["render", str(audio), "--visual",
+                                             "spectrum_bars", "-o", str(tmp_path / "out.mp4")])
+            assert result.exit_code == (1 if error else 0), result.output
+            renderer.release.assert_called_once()
+
+
+def test_installierter_cli_einstieg_ueberlebt_cp1252():
+    import os
+    import subprocess
+    import sys
+
+    repo = Path(__file__).resolve().parent.parent
+    env = {**os.environ, "PYTHONIOENCODING": "cp1252", "PYTHONUTF8": "0"}
+    proc = subprocess.run(
+        [sys.executable, "-c", "from main import cli_entry; cli_entry()", "list-visuals"],
+        cwd=repo, env=env, capture_output=True, timeout=120,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8", "replace")

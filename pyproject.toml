@@ -19,7 +19,6 @@ keywords = [
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: End Users/Desktop",
-    "Intended Audience :: Content Creators",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -56,17 +55,24 @@ dev = [
 ]
 
 [project.scripts]
-audio-visualizer = "main:cli"
-avp = "main:cli"
+audio-visualizer = "main:cli_entry"
+avp = "main:cli_entry"
 
 [project.urls]
 Homepage = "https://github.com/deusexlumen/audio-visualizer-pro"
 Documentation = "https://github.com/deusexlumen/audio-visualizer-pro/blob/main/README.md"
 Repository = "https://github.com/deusexlumen/audio-visualizer-pro"
 
+[tool.setuptools]
+py-modules = ["main", "gui"]
+
 [tool.setuptools.packages.find]
 where = ["."]
-include = ["src*"]
+include = ["src*", "config", "assets"]
+
+[tool.setuptools.package-data]
+config = ["*.json", "recipes/*.json"]
+assets = ["fonts/*", "icons/*", "backgrounds/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

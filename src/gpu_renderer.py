@@ -757,7 +757,11 @@ class GPUBatchRenderer:
                     )
 
             # Audio mit dem Video muxen
-            self._mux_audio(temp_video.name, audio_path, output_path)
+            # Nach Abbruch ist die geschriebene Framezahl unbekannt: dann
+            # bestimmt -shortest die Laenge, sonst exakt die geplanten Frames.
+            cancelled = cancel_event is not None and cancel_event.is_set()
+            self._mux_audio(temp_video.name, audio_path, output_path,
+                            duration=None if cancelled else frame_count / self.fps)
             logger.info(f"[GPU] Fertig: {output_path}")
 
         finally:
@@ -1702,14 +1706,20 @@ class GPUBatchRenderer:
         self._quote_overlay_renderer = QuoteOverlayRenderer(quotes=quotes, config=quote_config)
         self._quote_overlay_renderer.build_frame_index(frame_count, fps)
 
-    def _mux_audio(self, video_path: str, audio_path: str, output_path: str):
+    def _mux_audio(self, video_path: str, audio_path: str, output_path: str,
+                   duration: float | None = None):
         """Kombiniert Video-Stream mit Original-Audio.
 
         Args:
             video_path: Pfad zur temporaren Videodatei (ohne Ton).
             audio_path: Pfad zur Original-Audiodatei.
             output_path: Pfad fuer die finale Ausgabedatei.
+            duration: Laenge des gerenderten Videos in Sekunden. Begrenzt die
+                Ausgabe exakt darauf. -shortest schnitt bei AAC-Quellen die
+                letzten Video-Frames ab (Encoder-Padding der Audiospur).
         """
+        # Ohne bekannte Dauer: kuerzeste Spur bestimmt die Laenge (Altverhalten)
+        length_args = ["-t", f"{duration:.6f}"] if duration else ["-shortest"]
         cmd = [
             get_ffmpeg_path(),
             "-y",
@@ -1718,7 +1728,7 @@ class GPUBatchRenderer:
             "-c:v", "copy",                 # Video kopieren (kein Re-Encode)
             "-c:a", "aac",
             "-b:a", "320k",
-            "-shortest",                    # Kuerzeste Datei bestimmt Laenge
+            *length_args,
             output_path,
         ]
         result = subprocess.run(cmd, capture_output=True, text=True)
